@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Веб‑чат</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #chat-container { max-width: 600px; margin: 0 auto; }
+        #messages { border: 1px solid #ccc; height: 400px; overflow-y: auto; padding: 10px; margin-bottom: 10px; }
+        .message { margin-bottom: 5px; }
+        .username { font-weight: bold; color: #007bff; }
+        #input-container { display: flex; gap: 10px; }
+        #message-input { flex: 1; padding: 8px; }
+        button { padding: 8px 15px; }
+    </style>
+</head>
+<body>
+    <div id="chat-container">
+        <h1>Веб‑чат</h1>
+        <div id="messages"></div>
+        <div id="input-container">
+            <input type="text" id="username-input" placeholder="Ваше имя" value="Аноним">
+            <input type="text" id="message-input" placeholder="Введите сообщение">
+            <button onclick="sendMessage()">Отправить</button>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        const messagesDiv = document.getElementById('messages');
+
+        // Получаем историю сообщений
+        socket.on('message_history', (history) => {
+            messagesDiv.innerHTML = '';
+            history.forEach(msg => addMessageToChat(msg));
+        });
+
+        // Получаем новые сообщения
+        socket.on('new_message', (msg) => {
+            addMessageToChat(msg);
+        });
+
+        function addMessageToChat(msg) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            messageDiv.innerHTML = `<span class="username">${msg.username}</span> [${msg.timestamp}]: ${msg.message}`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function sendMessage() {
+            const username = document.getElementById('username-input').value || 'Аноним';
+            const message = document.getElementById('message-input').value.trim();
+            
+            if (message) {
+                socket.emit('send_message', { username, message });
+                document.getElementById('message-input').value = '';
+            }
+        }
+
+        // Отправка по Enter
+        document.getElementById('message-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
